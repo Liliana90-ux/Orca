@@ -18,6 +18,9 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // CI builds the release APK without a signing config; the artifact
+            // is an unsigned build candidate, not a store upload.
+            signingConfig signingConfigs.debug
         }
     }
 
