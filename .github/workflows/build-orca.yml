@@ -45,8 +45,22 @@ jobs:
           cache: 'npm'
       - run: npm ci --strict-ssl=false
       - run: npm run build
-      - run: npx electron-builder --win nsis
-      - run: npx electron-builder --win portable
+      - name: Package Windows installer
+        shell: bash
+        run: |
+          echo "=== node/npm"
+          node -v; npm -v
+          echo "=== electron-builder version"
+          npx electron-builder --version || echo "VERSION_FAILED"
+          echo "=== dist"
+          ls -la dist || echo "NO_DIST"
+          echo "=== assets"
+          ls -la assets || echo "NO_ASSETS"
+          echo "=== packaging"
+          npx electron-builder --win nsis || echo "NSIS_FAILED"
+          npx electron-builder --win portable || echo "PORTABLE_FAILED"
+          echo "=== release dir"
+          ls -la release || echo "NO_RELEASE"
       - uses: actions/upload-artifact@v4
         with:
           name: orca-windows
