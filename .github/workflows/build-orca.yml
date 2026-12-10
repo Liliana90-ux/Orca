@@ -51,16 +51,13 @@ jobs:
           brotli --decompress --stdout /tmp/orca-patch.br > /tmp/orca-build.patch
           echo "Decompressed patch size:"
           wc -c /tmp/orca-build.patch
-          cd _build/orca
-          git apply --check --verbose /tmp/orca-build.patch
-          git apply --verbose /tmp/orca-build.patch
-          test -f electron/main.cjs
-          test -f electron/preload.cjs
-          test -f src/platform/BrowserSurface.tsx
-          test -f android/app/src/main/java/com/orca/browser/MainActivity.java
-          test -f android/app/src/main/assets/.gitkeep || true
+          git apply --check --verbose --directory=_build/orca /tmp/orca-build.patch
+          git apply --verbose --directory=_build/orca /tmp/orca-build.patch
+          test -f _build/orca/electron/main.cjs
+          test -f _build/orca/electron/preload.cjs
+          test -f _build/orca/src/platform/BrowserSurface.tsx
+          test -f _build/orca/android/app/src/main/java/com/orca/browser/MainActivity.java
           echo "Updated Orca source reconstructed successfully."
-          cd ../..
           tar -czf orca-ready-source.tar.gz -C _build/orca .
 
       - name: Upload prepared source
