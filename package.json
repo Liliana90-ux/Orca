@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "desktop:dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && cross-env ORCA_START_URL=http://127.0.0.1:5173 electron .\"",
     "test": "vitest run",
+    "typecheck": "tsc --noEmit",
     "desktop:start": "electron .",
     "dist:win": "npm run build && electron-builder --win nsis",
     "dist:win:portable": "npm run build && electron-builder --win portable",
