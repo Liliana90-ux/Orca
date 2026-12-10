@@ -22,12 +22,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
       - run: npm ci --strict-ssl=false
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orca-web
+          path: dist/
+          if-no-files-found: error
 
   windows:
     needs: verify
@@ -36,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
       - run: npm ci --strict-ssl=false
       - run: npm run dist:win
@@ -45,9 +50,9 @@ jobs:
         with:
           name: orca-windows
           path: |
-            dist/*.exe
-            dist/*.yml
-            dist/*.blockmap
+            release/*.exe
+            release/*.yml
+            release/*.blockmap
           if-no-files-found: error
 
   android:
@@ -57,20 +62,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
       - run: npm ci --strict-ssl=false
       - run: npm run android:assets
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
       - name: Build release APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: orca-android
