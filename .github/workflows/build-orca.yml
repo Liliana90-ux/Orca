@@ -41,12 +41,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          echo "Patch chunks:"
+          ls -lh build-input/patch-br-*.b64
           cat build-input/patch-br-*.b64 > /tmp/orca-patch.br.b64
           base64 --decode /tmp/orca-patch.br.b64 > /tmp/orca-patch.br
-          brotli --decompress --force -o /tmp/orca-build.patch /tmp/orca-patch.br
+          echo "Compressed patch size:"
+          wc -c /tmp/orca-patch.br
+          brotli --test /tmp/orca-patch.br
+          brotli --decompress --stdout /tmp/orca-patch.br > /tmp/orca-build.patch
+          echo "Decompressed patch size:"
+          wc -c /tmp/orca-build.patch
           cd _build/orca
-          git apply --check /tmp/orca-build.patch
-          git apply /tmp/orca-build.patch
+          git apply --check --verbose /tmp/orca-build.patch
+          git apply --verbose /tmp/orca-build.patch
           test -f electron/main.cjs
           test -f electron/preload.cjs
           test -f src/platform/BrowserSurface.tsx
