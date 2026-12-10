@@ -287,7 +287,7 @@ export function useOrca() {
 
   // ---- Navigation --------------------------------------------------------
   const navigate = useCallback(
-    (rawInput: string) => {
+    (rawInput: string, targetTabId?: string) => {
       const input = rawInput.trim();
       if (!input) return;
       setOpenPopover(null);
@@ -341,7 +341,7 @@ export function useOrca() {
         };
       }
 
-      const targetId = state.activeTabId;
+      const targetId = targetTabId ?? state.activeTabId;
       setState((prev) => ({
         ...prev,
         tabs: prev.tabs.map((tab) => {
@@ -939,7 +939,8 @@ export function useOrca() {
   }, []);
 
   const respondPermission = useCallback((id: number, status: 'allow' | 'deny') => {
-    window.orcaDesktop?.respondPermission(id, status);
+    if (window.orcaDesktop) window.orcaDesktop.respondPermission(id, status);
+    else if (window.OrcaAndroid) window.OrcaAndroid.respondPermission(id, status === 'allow');
     setPermissionPrompt(null);
   }, []);
 
@@ -1116,22 +1117,26 @@ export function useOrca() {
   );
 
   // ---- Easter eggs -------------------------------------------------------
+  const settingsTapCountRef = useRef(0);
   const settingsTap = useCallback(() => {
-    setSettingsTapCount((count) => {
-      const next = count + 1;
-      if (settingsTapTimerRef.current) window.clearTimeout(settingsTapTimerRef.current);
-      settingsTapTimerRef.current = window.setTimeout(() => setSettingsTapCount(0), 2600);
-      if (next >= 8) {
-        setSettingsTapCount(0);
-        reactBuddy('celebrate', 'You found the hidden arcade!', 3600);
-        openArcade();
-        return 0;
-      }
-      if (next === 5) {
-        showToast('Keep tapping Settings... something is hiding.');
-      }
-      return next;
-    });
+    settingsTapCountRef.current += 1;
+    const next = settingsTapCountRef.current;
+    if (settingsTapTimerRef.current) window.clearTimeout(settingsTapTimerRef.current);
+    settingsTapTimerRef.current = window.setTimeout(() => {
+      settingsTapCountRef.current = 0;
+      setSettingsTapCount(0);
+    }, 2600);
+    setSettingsTapCount(next);
+    if (next >= 8) {
+      settingsTapCountRef.current = 0;
+      setSettingsTapCount(0);
+      reactBuddy('celebrate', 'You found the hidden arcade!', 3600);
+      openArcade();
+      return;
+    }
+    if (next === 5) {
+      showToast('Keep tapping Settings... something is hiding.');
+    }
   }, [openArcade, reactBuddy, showToast]);
 
   // Squeeze easter egg.
@@ -1218,16 +1223,44 @@ export function useOrca() {
     return () => remove?.();
   }, [activeTab.id]);
 
-  // ---- Permission requests ----------------------------------------------
+  // ---- Permission requests (Windows host) --------------------------------
   useEffect(() => {
     const handler = (event: Event) => {
-      const detail = (event as CustomEvent<PermissionPrompt & { respond: (status: 'allow' | 'deny') => void }>).detail;
+      const detail = (event as CustomEvent<PermissionPrompt>).detail;
       if (!detail) return;
       setPermissionPrompt({ id: detail.id, permission: detail.permission, origin: detail.origin });
     };
     window.addEventListener('orca:permission-request', handler);
     return () => window.removeEventListener('orca:permission-request', handler);
   }, []);
+
+  // ---- Permission requests (Android host) --------------------------------
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ id?: number; origin?: string; resources?: string[] }>).detail;
+      if (!detail?.id) return;
+      const resource = detail.resources?.[0] ?? 'media';
+      const permission = resource === 'geolocation' ? 'geolocation' : resource === 'NOTIFICATION' ? 'notifications' : 'media';
+      setPermissionPrompt({ id: detail.id, permission, origin: detail.origin ?? '' });
+    };
+    window.addEventListener('orca:android-permission', handler);
+    return () => window.removeEventListener('orca:android-permission', handler);
+  }, []);
+
+  // ---- Find results from the Android host --------------------------------
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ tabId?: string; matchCount?: number; activeMatch?: number }>).detail;
+      if (detail?.tabId !== activeTab.id) return;
+      setFind((prev) => ({
+        ...prev,
+        matchCount: detail.matchCount ?? prev.matchCount,
+        activeMatch: detail.activeMatch ?? prev.activeMatch,
+      }));
+    };
+    window.addEventListener('orca:android-find-result', handler);
+    return () => window.removeEventListener('orca:android-find-result', handler);
+  }, [activeTab.id]);
 
   // ---- Keyboard shortcuts ------------------------------------------------
   useEffect(() => {
@@ -1445,11 +1478,6 @@ export function useOrca() {
     state.language,
   ]);
 
-  // Persist installed extension metadata so the host can reload them next run.
-  useEffect(() => {
-    window.orcaDesktop?.persistExtensions(extensions);
-  }, [extensions]);
-
   // Real blocked-request events from the native session.
   useEffect(() => {
     const remove = window.orcaDesktop?.onShieldBlocked(() => {
@@ -1463,8 +1491,8 @@ export function useOrca() {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ url?: string }>).detail;
       if (!detail?.url || !/^https?:\/\//i.test(detail.url)) return;
-      addTab();
-      navigate(detail.url);
+      const fresh = addTab();
+      navigate(detail.url, fresh.id);
     };
     window.addEventListener('orca:new-tab-request', handler);
     return () => window.removeEventListener('orca:new-tab-request', handler);

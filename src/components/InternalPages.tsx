@@ -1283,8 +1283,8 @@ export const BookmarksPage: React.FC<{ orca: Orca }> = ({ orca }) => {
               <button
                 type="button"
                 onClick={() => {
-                  addTab();
-                  navigate(bookmark.url);
+                  const fresh = addTab();
+                  navigate(bookmark.url, fresh.id);
                 }}
                 className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg hover:bg-[var(--bg-hover)]"
                 style={{ color: 'var(--text-secondary)' }}

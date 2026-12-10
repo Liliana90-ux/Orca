@@ -5,6 +5,7 @@ import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -16,7 +17,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.SslErrorHandler;
+import android.webkit.SslError;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -30,9 +35,9 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class MainActivity extends Activity {
     private FrameLayout root;
@@ -42,8 +47,11 @@ public class MainActivity extends Activity {
     private final Map<String, FrameLayout.LayoutParams> browserLayouts = new ConcurrentHashMap<>();
     private final Map<String, Boolean> canGoBackState = new ConcurrentHashMap<>();
     private final Map<String, Boolean> canGoForwardState = new ConcurrentHashMap<>();
+    private final Map<String, String> urlState = new ConcurrentHashMap<>();
+    private final Map<Integer, PermissionRequest> pendingPermissions = new ConcurrentHashMap<>();
     private final Handler downloadHandler = new Handler(Looper.getMainLooper());
     private final List<Runnable> downloadPollers = new ArrayList<>();
+    private int permissionSequence = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,7 +65,23 @@ public class MainActivity extends Activity {
         appWebView = new WebView(this);
         configureWebView(appWebView, false);
         appWebView.addJavascriptInterface(new BrowserBridge(), "OrcaAndroid");
-        appWebView.setWebChromeClient(new WebChromeClient());
+        appWebView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                int id = ++permissionSequence;
+                pendingPermissions.put(id, request);
+                dispatchPermission(id, request.getOrigin() == null ? "" : request.getOrigin().toString(),
+                        resourceList(request.getResources()));
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                int id = ++permissionSequence;
+                dispatchPermission(id, origin, new String[]{"geolocation"});
+                // Default: remember nothing. The UI can re-request through the bridge.
+                callback.invoke(origin, false, false);
+            }
+        });
         appWebView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -73,6 +97,11 @@ public class MainActivity extends Activity {
         appWebView.loadUrl("file:///android_asset/www/index.html");
     }
 
+    private String[] resourceList(String[] resources) {
+        if (resources == null) return new String[0];
+        return resources;
+    }
+
     private void configureWebView(WebView view, boolean browserSurface) {
         WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -86,6 +115,7 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setGeolocationEnabled(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         if (android.os.Build.VERSION.SDK_INT >= 26) {
             settings.setSafeBrowsingEnabled(true);
         }
@@ -107,6 +137,28 @@ public class MainActivity extends Activity {
             public void onReceivedTitle(WebView webView, String title) {
                 dispatchNavigation(tabId, webView.getUrl(), title);
             }
+
+            @Override
+            public void onReceivedIcon(WebView webView, Bitmap icon) {
+                String encoded = encodeBitmap(icon);
+                if (encoded != null) dispatchEvent("orca:android-favicon",
+                        "{tabId:" + JSONObject.quote(tabId) + ",favicon:" + JSONObject.quote(encoded) + "}");
+            }
+
+            @Override
+            public void onProgressChanged(WebView webView, int newProgress) {
+                dispatchEvent("orca:android-loading",
+                        "{tabId:" + JSONObject.quote(tabId) + ",loading:" + (newProgress < 100)
+                                + ",progress:" + (newProgress / 100.0) + "}");
+            }
+
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                int id = ++permissionSequence;
+                pendingPermissions.put(id, request);
+                dispatchPermission(id, request.getOrigin() == null ? "" : request.getOrigin().toString(),
+                        resourceList(request.getResources()));
+            }
         });
         view.setWebViewClient(new WebViewClient() {
             @Override
@@ -119,7 +171,15 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageStarted(WebView webView, String url, Bitmap favicon) {
+                dispatchEvent("orca:android-loading",
+                        "{tabId:" + JSONObject.quote(tabId) + ",loading:true,progress:0.1}");
+            }
+
+            @Override
             public void onPageFinished(WebView webView, String url) {
+                dispatchEvent("orca:android-loading",
+                        "{tabId:" + JSONObject.quote(tabId) + ",loading:false,progress:1}");
                 dispatchNavigation(tabId, url, webView.getTitle());
             }
 
@@ -135,8 +195,19 @@ public class MainActivity extends Activity {
                             ? "Page load failed" : error.getDescription().toString());
                 }
             }
+
+            @Override
+            public void onReceivedSslError(WebView webView, SslErrorHandler handler, SslError error) {
+                // Never bypass certificate validation. Report the failure to Orca.
+                handler.cancel();
+                dispatchError(tabId, "Certificate error: " + error.getPrimaryError());
+            }
         });
         view.setDownloadListener(new BrowserDownloadListener(tabId));
+        view.setFindListener((activeMatchOrdinal, numberOfMatches, isDoneCounting) ->
+                dispatchEvent("orca:android-find-result",
+                        "{tabId:" + JSONObject.quote(tabId) + ",activeMatch:" + (activeMatchOrdinal + 1)
+                                + ",matchCount:" + numberOfMatches + "}"));
         view.setVisibility(View.GONE);
         view.setFocusable(true);
         view.setFocusableInTouchMode(true);
@@ -146,6 +217,18 @@ public class MainActivity extends Activity {
         browserLayouts.put(tabId, layout);
         root.addView(view, layout);
         return view;
+    }
+
+    private String encodeBitmap(Bitmap bitmap) {
+        if (bitmap == null) return null;
+        try {
+            java.io.ByteArrayOutputStream stream = new java.io.ByteArrayOutputStream();
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
+            byte[] bytes = stream.toByteArray();
+            return "data:image/png;base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
+        } catch (Exception error) {
+            return null;
+        }
     }
 
     private void openExternalScheme(Uri uri) {
@@ -165,23 +248,32 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> {
             WebView page = browserViews.get(tabId);
             boolean canGoBack = page != null && page.canGoBack();
+            boolean canGoForward = page != null && page.canGoForward();
             if (page != null) {
                 canGoBackState.put(tabId, canGoBack);
-                canGoForwardState.put(tabId, page.canGoForward());
+                canGoForwardState.put(tabId, canGoForward);
             }
-            String script = "window.dispatchEvent(new CustomEvent('orca:android-navigation',{detail:{tabId:"
-                    + JSONObject.quote(tabId) + ",url:" + JSONObject.quote(url) + ",title:"
-                    + JSONObject.quote(title == null ? "" : title) + ",canGoBack:" + canGoBack + "}}));";
-            if (appWebView != null) appWebView.evaluateJavascript(script, null);
+            urlState.put(tabId, url);
+            dispatchEvent("orca:android-navigation",
+                    "{tabId:" + JSONObject.quote(tabId) + ",url:" + JSONObject.quote(url)
+                            + ",title:" + JSONObject.quote(title == null ? "" : title)
+                            + ",canGoBack:" + canGoBack + ",canGoForward:" + canGoForward + "}");
         });
     }
 
     private void dispatchError(String tabId, String message) {
-        String script = "window.dispatchEvent(new CustomEvent('orca:android-error',{detail:{tabId:"
-                + JSONObject.quote(tabId) + ",message:" + JSONObject.quote(message) + "}}));";
-        runOnUiThread(() -> {
-            if (appWebView != null) appWebView.evaluateJavascript(script, null);
-        });
+        dispatchEvent("orca:android-error",
+                "{tabId:" + JSONObject.quote(tabId) + ",message:" + JSONObject.quote(message) + "}");
+    }
+
+    private void dispatchPermission(int id, String origin, String[] resources) {
+        StringBuilder list = new StringBuilder();
+        for (String resource : resources) {
+            if (list.length() > 0) list.append(",");
+            list.append(JSONObject.quote(resource));
+        }
+        dispatchEvent("orca:android-permission",
+                "{id:" + id + ",origin:" + JSONObject.quote(origin) + ",resources:[" + list + "]}");
     }
 
     private void dispatchDownload(long downloadId, String filename, long received, long total, String state) {
@@ -194,13 +286,17 @@ public class MainActivity extends Activity {
             detail.put("total", Math.max(0, total));
             detail.put("percent", percent);
             detail.put("state", state);
-            String script = "window.dispatchEvent(new CustomEvent('orca:android-download',{detail:" + detail + "}));";
-            runOnUiThread(() -> {
-                if (appWebView != null) appWebView.evaluateJavascript(script, null);
-            });
+            dispatchEvent("orca:android-download", detail.toString());
         } catch (Exception ignored) {
             // Download progress is informational and must not interrupt the transfer.
         }
+    }
+
+    private void dispatchEvent(String name, String detailJson) {
+        String script = "window.dispatchEvent(new CustomEvent('" + name + "',{detail:" + detailJson + "}));";
+        runOnUiThread(() -> {
+            if (appWebView != null) appWebView.evaluateJavascript(script, null);
+        });
     }
 
     private void monitorDownload(long downloadId, String filename, DownloadManager manager) {
@@ -223,19 +319,16 @@ public class MainActivity extends Activity {
                         } else if (status == DownloadManager.STATUS_FAILED) {
                             state = "failed";
                             finished = true;
+                        } else if (status == DownloadManager.STATUS_PAUSED) {
+                            state = "interrupted";
                         }
                         dispatchDownload(downloadId, filename, received, total, state);
-                    } else {
-                        finished = true;
                     }
-                } catch (Exception error) {
+                } catch (Exception ignored) {
                     finished = true;
                 }
-
-                if (finished) {
-                    downloadPollers.remove(this);
-                } else {
-                    downloadHandler.postDelayed(this, 750);
+                if (!finished) {
+                    downloadHandler.postDelayed(this, 350);
                 }
             }
         };
@@ -246,14 +339,14 @@ public class MainActivity extends Activity {
     private class BrowserBridge {
         @JavascriptInterface
         public void openUrl(String tabId, String rawUrl) {
-            if (tabId == null || rawUrl == null
-                    || !(rawUrl.startsWith("https://") || rawUrl.startsWith("http://"))) return;
+            if (tabId == null || rawUrl == null || !(rawUrl.startsWith("https://") || rawUrl.startsWith("http://"))) return;
             runOnUiThread(() -> {
                 WebView view = getOrCreateBrowserView(tabId);
                 activeBrowserTabId = tabId;
                 view.setVisibility(View.VISIBLE);
                 view.bringToFront();
-                if (!rawUrl.equals(view.getUrl())) view.loadUrl(rawUrl);
+                String current = view.getUrl();
+                if (current == null || !current.equals(rawUrl)) view.loadUrl(rawUrl);
             });
         }
 
@@ -295,6 +388,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 WebView view = browserViews.remove(tabId);
                 browserLayouts.remove(tabId);
+                urlState.remove(tabId);
                 if (tabId.equals(activeBrowserTabId)) activeBrowserTabId = null;
                 canGoBackState.remove(tabId);
                 canGoForwardState.remove(tabId);
@@ -323,6 +417,22 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void reload(String tabId) {
+            runOnUiThread(() -> {
+                WebView view = browserViews.get(tabId);
+                if (view != null) view.reload();
+            });
+        }
+
+        @JavascriptInterface
+        public void stop(String tabId) {
+            runOnUiThread(() -> {
+                WebView view = browserViews.get(tabId);
+                if (view != null) view.stopLoading();
+            });
+        }
+
+        @JavascriptInterface
         public boolean canGoBack(String tabId) {
             return Boolean.TRUE.equals(canGoBackState.get(tabId));
         }
@@ -333,10 +443,62 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void reload(String tabId) {
+        public void findInPage(String tabId, String text, boolean forward) {
+            if (tabId == null || text == null || text.isEmpty()) return;
             runOnUiThread(() -> {
                 WebView view = browserViews.get(tabId);
-                if (view != null) view.reload();
+                if (view == null) return;
+                view.findAllAsync(text);
+                if (!forward) view.findNext(false);
+            });
+        }
+
+        @JavascriptInterface
+        public void stopFindInPage(String tabId, boolean clearSelection) {
+            runOnUiThread(() -> {
+                WebView view = browserViews.get(tabId);
+                if (view != null) view.clearTextMatch();
+            });
+        }
+
+        @JavascriptInterface
+        public void setZoom(String tabId, double factor) {
+            if (tabId == null) return;
+            final double safe = Math.max(0.25, Math.min(5.0, factor));
+            runOnUiThread(() -> {
+                WebView view = browserViews.get(tabId);
+                if (view == null) return;
+                view.getSettings().setTextZoom((int) Math.round(safe * 100));
+                view.evaluateJavascript(
+                        "document.documentElement.style.zoom='" + safe + "';", null);
+            });
+        }
+
+        @JavascriptInterface
+        public void clearCache() {
+            runOnUiThread(() -> {
+                for (WebView view : browserViews.values()) view.clearCache(true);
+            });
+        }
+
+        @JavascriptInterface
+        public void clearCookies() {
+            runOnUiThread(() -> {
+                CookieManager.getInstance().removeAllCookies(null);
+                CookieManager.getInstance().flush();
+            });
+        }
+
+        @JavascriptInterface
+        public void respondPermission(int id, boolean allow) {
+            runOnUiThread(() -> {
+                PermissionRequest request = pendingPermissions.remove(id);
+                if (request == null) return;
+                if (allow) {
+                    request.grant(request.getResources());
+                } else {
+                    request.deny();
+                }
             });
         }
     }
@@ -413,6 +575,8 @@ public class MainActivity extends Activity {
         browserLayouts.clear();
         canGoBackState.clear();
         canGoForwardState.clear();
+        urlState.clear();
+        pendingPermissions.clear();
         if (appWebView != null) {
             appWebView.stopLoading();
             appWebView.destroy();

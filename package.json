@@ -2,7 +2,7 @@
   "name": "orca-browser",
   "productName": "Orca Browser",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -10,6 +10,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "desktop:dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && cross-env ORCA_START_URL=http://127.0.0.1:5173 electron .\"",
+    "test": "vitest run",
     "desktop:start": "electron .",
     "dist:win": "npm run build && electron-builder --win nsis",
     "dist:win:portable": "npm run build && electron-builder --win portable",
@@ -37,6 +38,7 @@
     "typescript": "5.9.3",
     "vite": "7.3.7",
     "vite-plugin-singlefile": "2.3.0",
+    "vitest": "^3.2.4",
     "wait-on": "8.0.2"
   },
   "build": {

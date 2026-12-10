@@ -116,6 +116,7 @@ export interface OrcaAndroidBridge {
   setZoom(tabId: string, scale: number): void;
   clearCache(): void;
   clearCookies(): void;
+  respondPermission(id: number, allow: boolean): void;
 }
 
 declare global {

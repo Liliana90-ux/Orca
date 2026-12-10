@@ -34,9 +34,6 @@ export function App() {
     setTabOverviewOpen,
     offline,
     setOffline,
-    openGame,
-    openDonate,
-    openSettings,
   } = orca;
 
   // Interface language.
@@ -191,12 +188,6 @@ export function App() {
         </button>
       )}
 
-      {/* Hidden entry points kept for discoverability without a decorative test dock. */}
-      <div className="hidden">
-        <button type="button" onClick={() => openGame('echo')}>Echo</button>
-        <button type="button" onClick={() => openDonate()}>Donate</button>
-        <button type="button" onClick={() => openSettings('about')}>About</button>
-      </div>
     </div>
   );
 }

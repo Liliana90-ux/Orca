@@ -27,6 +27,7 @@ import {
   StopIcon,
   TabIcon,
   TrashIcon,
+  WifiOffIcon,
   ZzzIcon,
 } from './Icons';
 
@@ -70,9 +71,8 @@ export const TabStrip: React.FC<TabStripProps> = ({ orca, vertical = false, icon
       {
         label: 'Duplicate',
         onClick: () => {
-          orca.navigate(tab.url);
           const fresh = addTab();
-          void fresh;
+          orca.navigate(tab.url, fresh.id);
         },
       },
       { label: 'Reload', onClick: () => orca.reload(tab.id) },
@@ -355,7 +355,6 @@ export const Omnibox: React.FC<OmniboxProps> = ({ orca, openUpward = false }) =>
         ) : null}
 
         <button
-          key={orca.reactionKey}
           type="button"
           onClick={() => setOpenPopover((p) => (p === 'shield' ? null : 'shield'))}
           className="flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:bg-[var(--bg-hover)]"
@@ -725,6 +724,9 @@ export const OrcaMenu: React.FC<{ orca: Orca; onClose: () => void }> = ({ orca, 
     resetZoom,
     startFind,
     openPopover,
+    offline,
+    setOffline,
+    openGame,
     state,
   } = orca;
   const open = openPopover === 'menu';
@@ -772,6 +774,19 @@ export const OrcaMenu: React.FC<{ orca: Orca; onClose: () => void }> = ({ orca, 
       </button>
       {item('Zoom in', <span className="text-sm leading-none">+</span>, zoomIn)}
       {item('Find in page', <SearchIcon size={15} />, () => startFind('', true), 'Ctrl+F')}
+      {item(
+        offline ? 'Back online' : 'Go offline (Echo)',
+        <WifiOffIcon size={15} />,
+        () => {
+          if (offline) {
+            setOffline(false);
+            orca.navigate('orca://newtab');
+          } else {
+            setOffline(true);
+            openGame('echo');
+          }
+        }
+      )}
       <div className="my-1 h-px" style={{ background: 'var(--border-subtle)' }} />
       {item('History', <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.2" stroke="currentColor" strokeWidth="1.7" /><path d="M10 6v4.2l3 1.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>, openHistory, 'Ctrl+H')}
       {item('Downloads', <DownloadIcon size={15} />, openDownloads, 'Ctrl+J')}
@@ -913,7 +928,7 @@ export const BookmarksBar: React.FC<{ orca: Orca }> = ({ orca }) => {
       y: rect.bottom + 4,
       items: [
         { label: 'Open', onClick: () => navigate(bookmark.url) },
-        { label: 'Open in new tab', onClick: () => { orca.addTab(); navigate(bookmark.url); } },
+        { label: 'Open in new tab', onClick: () => { const fresh = orca.addTab(); navigate(bookmark.url, fresh.id); } },
         {
           label: 'Copy link',
           onClick: () => {

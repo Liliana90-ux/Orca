@@ -453,8 +453,6 @@ function createWindow() {
     show: false,
     title: 'Orca Browser',
     backgroundColor: '#0b1e33',
-    titleBarStyle: 'hiddenInset',
-    autoHideMenuBar: true,
   });
 
   uiView = new WebContentsView({
@@ -506,13 +504,6 @@ function registerIpc() {
       persistent.setSpellCheckerLanguages(prefs.languages || ['en']);
     } catch {
       /* older Electron */
-    }
-    for (const ses of [getSessionFor(false), getSessionFor(true)]) {
-      try {
-        ses.setUserAgent(ses.getUserAgent().replace(/ orca-browser\/[\d.]+/i, '')); // keep engine UA stable
-      } catch {
-        /* ignore */
-      }
     }
   });
 
@@ -704,7 +695,7 @@ function registerIpc() {
 
   ipcMain.handle('orca:extensions:load', async (event) => {
     if (!uiView || event.sender !== uiView.webContents || !mainWindow) throw new Error('Window unavailable');
-    const result = await dialog.showOpenDialog(mainWindow, {
+    const result = await dialog.showOpenDialog({
       title: 'Load unpacked extension',
       properties: ['openDirectory'],
     });
