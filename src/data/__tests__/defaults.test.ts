@@ -88,7 +88,7 @@ describe('state factory', () => {
       ],
       activeTabId: 't1',
     };
-    const migrated = migratePersistedState(legacy);
+    const migrated = migratePersistedState(legacy as unknown as Record<string, unknown>);
     expect(migrated.tabs).toHaveLength(1);
     expect(migrated.tabs[0].history.length).toBeGreaterThan(0);
     expect(migrated.tabs[0].history[0].url).toBe('https://example.com');
@@ -103,7 +103,7 @@ describe('state factory', () => {
         { id: 'b', title: 'B', url: 'https://b.com', domain: 'b.com', favicon: 'globe', kind: 'site', status: 'awake', blockedCount: 0, history: [], historyIndex: 0 },
       ],
       activeTabId: 'missing',
-    });
+    } as unknown as Record<string, unknown>);
     expect(state.activeTabId).toBe('a');
   });
 
