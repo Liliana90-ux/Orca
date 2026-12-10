@@ -1,17 +1,26 @@
 import {
+  BookmarkItem,
   BrowserTab,
   BuddyId,
   BuddyMeta,
-  ExtensionItem,
+  ColorMode,
   FaviconKey,
+  GameId,
+  HistoryEntry,
+  HistoryRecord,
+  InstalledExtension,
+  InternalPageId,
   OrcaPersistedState,
   SearchEngineId,
+  SettingsSection,
+  ShieldLevel,
   ShortcutItem,
+  TabLayoutMode,
   ThemePaletteId,
   WallpaperId,
 } from '../types/orca';
 
-export const ORCA_VERSION = '1.4.2';
+export const ORCA_VERSION = '0.3.0';
 export const ORCA_CODENAME = 'Tidepool';
 export const STORAGE_KEY = 'orca_browser_state_v1';
 
@@ -123,21 +132,23 @@ export const WALLPAPERS: Array<{ id: WallpaperId; label: string }> = [
 
 export const SEARCH_ENGINES: Record<
   SearchEngineId,
-  { id: SearchEngineId; name: string; short: string; domain: string; placeholder: string }
+  { id: SearchEngineId; name: string; short: string; domain: string; placeholder: string; searchPath: string }
 > = {
   google: {
     id: 'google',
     name: 'Google',
     short: 'Google',
-    domain: 'google.com',
+    domain: 'www.google.com',
     placeholder: 'Search with Google or enter address',
+    searchPath: '/search?q=',
   },
   bing: {
     id: 'bing',
     name: 'Bing',
     short: 'Bing',
-    domain: 'bing.com',
+    domain: 'www.bing.com',
     placeholder: 'Search with Bing or enter address',
+    searchPath: '/search?q=',
   },
   duckduckgo: {
     id: 'duckduckgo',
@@ -145,6 +156,7 @@ export const SEARCH_ENGINES: Record<
     short: 'DuckDuckGo',
     domain: 'duckduckgo.com',
     placeholder: 'Search privately with DuckDuckGo or enter address',
+    searchPath: '/?q=',
   },
 };
 
@@ -174,7 +186,7 @@ export const DEFAULT_SHORTCUTS: ShortcutItem[] = [
   {
     id: 'sc-github',
     title: 'GitHub',
-    url: 'https://github.com/orca-browser/orca',
+    url: 'https://github.com/Liliana90-ux/Orca',
     domain: 'github.com',
     favicon: 'github',
     color: '#A5BFD4',
@@ -213,34 +225,85 @@ export const DEFAULT_SHORTCUTS: ShortcutItem[] = [
   },
 ];
 
-export const DEFAULT_EXTENSIONS: ExtensionItem[] = [
+export const GAME_CATALOG: Array<{
+  id: GameId;
+  name: string;
+  tagline: string;
+  description: string;
+  accent: string;
+  source: 'original' | 'spec' | 'added';
+}> = [
   {
-    id: 'ext-clearurls',
-    name: 'ClearURLs',
-    description: 'Removes tracking query parameters from links using static rules.',
-    version: '1.26.1',
-    enabled: true,
+    id: 'echo',
+    name: 'Echo',
+    tagline: 'Sonar cave dive',
+    description:
+      'Pitch-black cave. Tap or press Space to send a sonar ping that lights the cave for a second. Steer the orca, collect fish, and spend your pings wisely.',
+    accent: '#28C2B8',
+    source: 'original',
   },
   {
-    id: 'ext-darkreader',
-    name: 'Gentle Contrast',
-    description: 'Softens harsh white pages to match your active browser theme.',
-    version: '0.9.4',
-    enabled: true,
+    id: 'reconnect',
+    name: 'Reconnect',
+    tagline: 'Rotate the pipes',
+    description:
+      'Route data packets through a current maze by rotating pipes until the stream reaches the router. When the connection returns, you did it.',
+    accent: '#67A9FF',
+    source: 'spec',
   },
   {
-    id: 'ext-sponsorskip',
-    name: 'SponsorSkip',
-    description: 'Skips community-marked sponsor segments in videos.',
-    version: '5.5.0',
-    enabled: false,
+    id: 'aspect',
+    name: 'Aspect',
+    tagline: 'The reshaping puzzle',
+    description:
+      'A puzzle-platformer where the level physically reshapes when the viewport changes. Some gaps only close on wide screens; some ladders only appear in narrow ones.',
+    accent: '#F2C57C',
+    source: 'original',
   },
   {
-    id: 'ext-vimlite',
-    name: 'KeyScroll Lite',
-    description: 'Lightweight j/k keyboard scrolling and tab-switching hints.',
-    version: '0.4.2',
-    enabled: false,
+    id: 'popup-panic',
+    name: 'Pop-Up Panic',
+    tagline: 'Close the flood',
+    description:
+      'Fake pop-ups and cookie banners keep spawning. Close them before they fill the screen. Survive the deluge to win.',
+    accent: '#F3A2BE',
+    source: 'spec',
+  },
+  {
+    id: 'ram-garden',
+    name: 'RAM Garden',
+    tagline: 'Prune the memory',
+    description:
+      'Your tabs sprout as plants that eat memory. Sleep them at the right moment without sleeping the one tab you actually need.',
+    accent: '#9D96F2',
+    source: 'spec',
+  },
+  {
+    id: 'tracker-tag',
+    name: 'Tracker Tag',
+    tagline: 'Guard the cookie jar',
+    description:
+      'Raise your shield and catch the tracker creatures sneaking in to steal cookies from your jar. Do not let them take five.',
+    accent: '#E88A6B',
+    source: 'spec',
+  },
+  {
+    id: 'deep-dive',
+    name: 'Deep Dive',
+    tagline: 'Plunge the trench',
+    description:
+      'Guide Pod down a dark trench. Tap or press Space to kick upward, thread the rocks, and catch fish as you descend.',
+    accent: '#8EA8C3',
+    source: 'added',
+  },
+  {
+    id: 'barrel-roll',
+    name: 'Barrel Roll',
+    tagline: 'Ride the wave',
+    description:
+      'Charge the swell and roll the whole sea like a wave. Time each roll to pass through the rings in one smooth motion.',
+    accent: '#28C2B8',
+    source: 'added',
   },
 ];
 
@@ -271,14 +334,6 @@ export const FILTER_LIST_CREDITS = [
   },
 ];
 
-export const SAMPLE_DOWNLOAD_FILES = [
-  { filename: 'salish-sea-field-guide.pdf', size: '4.2 MB' },
-  { filename: 'easylist-rules-2026.txt', size: '1.8 MB' },
-  { filename: 'orca-wallpaper-pack.zip', size: '12.6 MB' },
-  { filename: 'css-grid-reference.pdf', size: '860 KB' },
-  { filename: 'pod-sticker-sheet.svg', size: '142 KB' },
-];
-
 export function createNewTab(id = `tab-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`): BrowserTab {
   const entry = {
     url: 'orca://newtab',
@@ -297,90 +352,59 @@ export function createNewTab(id = `tab-${Date.now()}-${Math.random().toString(36
   };
 }
 
+export function createGameTab(gameId: GameId, id = `tab-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`): BrowserTab {
+  const meta = GAME_CATALOG.find((g) => g.id === gameId)!;
+  const entry: HistoryEntry = {
+    url: `orca://game/${gameId}`,
+    title: meta.name,
+    domain: `orca://${gameId}`,
+    kind: 'game',
+    favicon: 'game',
+    gameId,
+  };
+  return {
+    id,
+    ...entry,
+    status: 'awake',
+    blockedCount: 0,
+    history: [entry],
+    historyIndex: 0,
+  };
+}
+
+export function createInternalTab(pageId: InternalPageId, id = `tab-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`): BrowserTab {
+  const meta = INTERNAL_PAGES[pageId];
+  const entry: HistoryEntry = {
+    url: `orca://${pageId}`,
+    title: meta.title,
+    domain: `orca://${pageId}`,
+    kind: 'internal',
+    favicon: meta.favicon,
+    pageId,
+  };
+  return {
+    id,
+    ...entry,
+    status: 'awake',
+    blockedCount: 0,
+    history: [entry],
+    historyIndex: 0,
+  };
+}
+
+export const INTERNAL_PAGES: Record<InternalPageId, { title: string; favicon: FaviconKey }> = {
+  settings: { title: 'Settings', favicon: 'settings' },
+  bookmarks: { title: 'Bookmarks', favicon: 'bookmark' },
+  history: { title: 'History', favicon: 'history' },
+  downloads: { title: 'Downloads', favicon: 'download' },
+  extensions: { title: 'Extensions Beta', favicon: 'extension' },
+  arcade: { title: 'Hidden Arcade', favicon: 'game' },
+  about: { title: 'About Orca', favicon: 'orca' },
+  donate: { title: 'Support Orca', favicon: 'orca' },
+};
+
 export function createDefaultTabs(): BrowserTab[] {
-  const t1 = createNewTab('tab-newtab');
-  const t2: BrowserTab = {
-    id: 'tab-wiki',
-    title: 'Orca — Wikipedia',
-    url: 'https://en.wikipedia.org/wiki/Orca',
-    domain: 'en.wikipedia.org',
-    favicon: 'wiki',
-    kind: 'site',
-    status: 'awake',
-    blockedCount: 4,
-    history: [
-      {
-        url: 'https://en.wikipedia.org/wiki/Orca',
-        title: 'Orca — Wikipedia',
-        domain: 'en.wikipedia.org',
-        kind: 'site',
-        favicon: 'wiki',
-      },
-    ],
-    historyIndex: 0,
-  };
-  const t3: BrowserTab = {
-    id: 'tab-mdn',
-    title: 'CSS Container Queries — MDN',
-    url: 'https://developer.mozilla.org/en-US/docs/Web/CSS',
-    domain: 'developer.mozilla.org',
-    favicon: 'mdn',
-    kind: 'site',
-    status: 'awake',
-    blockedCount: 2,
-    history: [
-      {
-        url: 'https://developer.mozilla.org/en-US/docs/Web/CSS',
-        title: 'CSS Container Queries — MDN',
-        domain: 'developer.mozilla.org',
-        kind: 'site',
-        favicon: 'mdn',
-      },
-    ],
-    historyIndex: 0,
-  };
-  const t4: BrowserTab = {
-    id: 'tab-asleep',
-    title: 'OpenStreetMap — Puget Sound',
-    url: 'https://www.openstreetmap.org',
-    domain: 'openstreetmap.org',
-    favicon: 'map',
-    kind: 'site',
-    status: 'asleep',
-    memorySavedMb: 148,
-    blockedCount: 3,
-    history: [
-      {
-        url: 'https://www.openstreetmap.org',
-        title: 'OpenStreetMap — Puget Sound',
-        domain: 'openstreetmap.org',
-        kind: 'site',
-        favicon: 'map',
-      },
-    ],
-    historyIndex: 0,
-  };
-  const t5: BrowserTab = {
-    id: 'tab-stuck',
-    title: 'Wayback Snapshot — Archive',
-    url: 'https://archive.org/details/ocean-atlas',
-    domain: 'archive.org',
-    favicon: 'archive',
-    kind: 'site',
-    status: 'stuck',
-    blockedCount: 7,
-    history: [
-      {
-        url: 'https://archive.org/details/ocean-atlas',
-        title: 'Wayback Snapshot — Archive',
-        domain: 'archive.org',
-        kind: 'site',
-        favicon: 'archive',
-      },
-    ],
-    historyIndex: 0,
-  };
-  return [t1, t2, t3, t4, t5];
+  return [createNewTab('tab-newtab')];
 }
 
 export function createDefaultState(): OrcaPersistedState {
@@ -395,19 +419,36 @@ export function createDefaultState(): OrcaPersistedState {
     tabLayout: 'auto',
     searchEngine: 'google',
     shieldLevel: 'medium',
-    totalAdsBlocked: 97,
+    totalAdsBlocked: 0,
     siteShieldDisabled: {},
     tabs,
     activeTabId: tabs[0].id,
     closedTabs: [],
     shortcuts: DEFAULT_SHORTCUTS,
-    extensions: DEFAULT_EXTENSIONS,
+    bookmarks: [],
+    history: [],
     autoSleepTabs: true,
     optInCrashReports: false,
     httpsOnly: true,
     blockThirdPartyCookies: true,
+    defaultZoom: 1,
+    showBookmarksBar: true,
+    language: 'en',
+    homepage: 'orca://newtab',
+    startupBehavior: 'resume',
+    permissions: {},
+    experimental: {
+      smoothScrolling: true,
+      compactChrome: false,
+      showTabPreview: true,
+      agressiveSleep: false,
+      askSaveLocation: false,
+    },
+    gamesUnlocked: false,
     aspectUnlocked: false,
     echoHighScore: 0,
+    gameHighScores: {},
+    fishCollected: 0,
   };
 }
 
@@ -420,8 +461,12 @@ export function inferFaviconFromDomain(domain: string): FaviconKey {
   if (d.includes('archive')) return 'archive';
   if (d.includes('duckduckgo')) return 'ddg';
   if (d.includes('mastodon')) return 'mastodon';
-  if (d.includes('orca://aspect')) return 'aspect';
-  if (d.includes('orca://offline')) return 'offline';
+  if (d.includes('orca://game') || d.includes('orca://arcade')) return 'game';
+  if (d.includes('orca://settings')) return 'settings';
+  if (d.includes('orca://bookmarks')) return 'bookmark';
+  if (d.includes('orca://history')) return 'history';
+  if (d.includes('orca://downloads')) return 'download';
+  if (d.includes('orca://extensions')) return 'extension';
   if (d.includes('orca://')) return 'orca';
   if (d.includes('music') || d.includes('bandcamp')) return 'music';
   if (d.includes('book') || d.includes('gutenberg')) return 'book';
@@ -443,7 +488,7 @@ export function prettyTitleFromUrl(rawUrl: string): string {
   const domain = extractDomain(rawUrl);
   if (domain.includes('wikipedia')) return 'Orca — Wikipedia';
   if (domain.includes('mozilla')) return 'CSS Container Queries — MDN';
-  if (domain.includes('github')) return 'orca-browser/orca — GitHub';
+  if (domain.includes('github')) return 'Liliana90-ux/Orca — GitHub';
   if (domain.includes('openstreetmap')) return 'OpenStreetMap — Puget Sound';
   if (domain.includes('archive.org')) return 'Ocean Atlas — Internet Archive';
   if (domain.includes('mastodon')) return 'Mastodon — Open Social Web';
@@ -458,4 +503,122 @@ export function isProbablyUrl(input: string): boolean {
   if (s.startsWith('orca://') || s.startsWith('http://') || s.startsWith('https://')) return true;
   if (/\s/.test(s)) return false;
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(s);
+}
+
+export function searchUrlFor(engine: SearchEngineId, query: string): string {
+  const eng = SEARCH_ENGINES[engine];
+  return `https://${eng.domain}${eng.searchPath}${encodeURIComponent(query)}`;
+}
+
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return 'Unknown size';
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toFixed(value >= 100 ? 0 : 1)} ${units[unit]}`;
+}
+
+export function relativeTimeLabel(timestamp: number): string {
+  const delta = Date.now() - timestamp;
+  if (delta < 60_000) return 'Just now';
+  if (delta < 3_600_000) return `${Math.floor(delta / 60_000)} min ago`;
+  if (delta < 86_400_000) return `${Math.floor(delta / 3_600_000)} hr ago`;
+  return new Date(timestamp).toLocaleDateString();
+}
+
+export function makeBookmark(url: string, title: string): BookmarkItem {
+  return {
+    id: `bm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    title: title || prettyTitleFromUrl(url),
+    url,
+    domain: extractDomain(url),
+    favicon: inferFaviconFromDomain(extractDomain(url)),
+    folder: 'Bookmarks bar',
+    createdAt: Date.now(),
+  };
+}
+
+export function makeHistoryRecord(url: string, title: string): HistoryRecord {
+  return {
+    id: `hr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    url,
+    title: title || prettyTitleFromUrl(url),
+    domain: extractDomain(url),
+    favicon: inferFaviconFromDomain(extractDomain(url)),
+    visitedAt: Date.now(),
+    visitCount: 1,
+  };
+}
+
+export const SETTINGS_SECTIONS: Array<{ id: SettingsSection; label: string; badge?: string }> = [
+  { id: 'appearance', label: 'Appearance' },
+  { id: 'home', label: 'Homepage & startup' },
+  { id: 'search', label: 'Search' },
+  { id: 'tabs', label: 'Tabs' },
+  { id: 'privacy', label: 'Privacy & security' },
+  { id: 'downloads', label: 'Downloads' },
+  { id: 'languages', label: 'Languages' },
+  { id: 'bookmarks', label: 'Bookmarks & history' },
+  { id: 'extensions', label: 'Extensions', badge: 'Beta' },
+  { id: 'experimental', label: 'Experimental' },
+  { id: 'advanced', label: 'Advanced' },
+  { id: 'about', label: 'About Orca' },
+];
+
+export const EMPTY_EXTENSION: InstalledExtension = {
+  id: '',
+  name: '',
+  description: '',
+  version: '',
+  path: '',
+  enabled: false,
+  permissions: [],
+};
+
+export function migratePersistedState(raw: Partial<OrcaPersistedState>): OrcaPersistedState {
+  const defaults = createDefaultState();
+  const merged: OrcaPersistedState = {
+    ...defaults,
+    ...raw,
+    tabs: Array.isArray(raw.tabs) ? raw.tabs : defaults.tabs,
+    shortcuts: Array.isArray(raw.shortcuts) ? raw.shortcuts.slice(0, 8) : defaults.shortcuts,
+    bookmarks: Array.isArray(raw.bookmarks) ? raw.bookmarks : [],
+    history: Array.isArray(raw.history) ? raw.history : [],
+    closedTabs: Array.isArray(raw.closedTabs) ? raw.closedTabs : [],
+    siteShieldDisabled:
+      raw.siteShieldDisabled && typeof raw.siteShieldDisabled === 'object' ? raw.siteShieldDisabled : {},
+    permissions: raw.permissions && typeof raw.permissions === 'object' ? raw.permissions : {},
+    experimental: { ...defaults.experimental, ...(raw.experimental ?? {}) },
+    gameHighScores: raw.gameHighScores && typeof raw.gameHighScores === 'object' ? raw.gameHighScores : {},
+  };
+  if (merged.tabs.length === 0) merged.tabs = defaults.tabs;
+  if (!merged.tabs.some((t) => t.id === merged.activeTabId)) {
+    merged.activeTabId = merged.tabs[0].id;
+  }
+  // Normalise legacy tab shapes.
+  merged.tabs = merged.tabs.map((tab) => ({
+    ...tab,
+    pinned: Boolean(tab.pinned),
+    muted: Boolean(tab.muted),
+    private: Boolean(tab.private),
+    blockedCount: typeof tab.blockedCount === 'number' ? tab.blockedCount : 0,
+    history: Array.isArray(tab.history) && tab.history.length > 0 ? tab.history : [
+      {
+        url: tab.url,
+        title: tab.title,
+        domain: tab.domain,
+        kind: tab.kind,
+        favicon: tab.favicon,
+        gameId: tab.gameId,
+        pageId: tab.pageId,
+      },
+    ],
+    historyIndex: typeof tab.historyIndex === 'number' ? tab.historyIndex : 0,
+  }));
+  return merged;
 }

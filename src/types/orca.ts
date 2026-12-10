@@ -10,7 +10,31 @@ export type SearchEngineId = 'google' | 'bing' | 'duckduckgo';
 
 export type WallpaperId = 'ocean' | 'kelp' | 'tide' | 'minimal';
 
-export type ShieldLevel = 'light' | 'medium' | 'strict';
+export type ShieldLevel = 'off' | 'light' | 'medium' | 'strict';
+
+export type GameId =
+  | 'echo'
+  | 'reconnect'
+  | 'aspect'
+  | 'popup-panic'
+  | 'ram-garden'
+  | 'tracker-tag'
+  | 'deep-dive'
+  | 'barrel-roll';
+
+export type TabKind = 'newtab' | 'site' | 'search' | 'game' | 'internal';
+
+export type InternalPageId =
+  | 'settings'
+  | 'bookmarks'
+  | 'history'
+  | 'downloads'
+  | 'extensions'
+  | 'arcade'
+  | 'about'
+  | 'donate';
+
+export type TabStatus = 'awake' | 'asleep' | 'stuck';
 
 export type BuddyMood =
   | 'idle'
@@ -35,11 +59,13 @@ export type FaviconKey =
   | 'aspect'
   | 'offline'
   | 'music'
-  | 'book';
-
-export type TabKind = 'newtab' | 'site' | 'search' | 'aspect' | 'offline';
-
-export type TabStatus = 'awake' | 'asleep' | 'stuck';
+  | 'book'
+  | 'game'
+  | 'settings'
+  | 'bookmark'
+  | 'history'
+  | 'download'
+  | 'extension';
 
 export interface HistoryEntry {
   url: string;
@@ -49,6 +75,8 @@ export interface HistoryEntry {
   favicon: FaviconKey;
   searchQuery?: string;
   searchEngine?: SearchEngineId;
+  gameId?: GameId;
+  pageId?: InternalPageId;
 }
 
 export interface BrowserTab {
@@ -62,10 +90,14 @@ export interface BrowserTab {
   memorySavedMb?: number;
   searchQuery?: string;
   searchEngine?: SearchEngineId;
+  gameId?: GameId;
+  pageId?: InternalPageId;
+  private?: boolean;
+  pinned?: boolean;
+  muted?: boolean;
   blockedCount: number;
   history: HistoryEntry[];
   historyIndex: number;
-  pinned?: boolean;
 }
 
 export interface ShortcutItem {
@@ -77,12 +109,36 @@ export interface ShortcutItem {
   color: string;
 }
 
-export interface ExtensionItem {
+export interface BookmarkItem {
+  id: string;
+  title: string;
+  url: string;
+  domain: string;
+  favicon: FaviconKey;
+  folder: string;
+  createdAt: number;
+}
+
+export interface HistoryRecord {
+  id: string;
+  url: string;
+  title: string;
+  domain: string;
+  favicon: FaviconKey;
+  visitedAt: number;
+  visitCount: number;
+}
+
+export interface InstalledExtension {
   id: string;
   name: string;
   description: string;
   version: string;
+  path: string;
   enabled: boolean;
+  author?: string;
+  manifestVersion?: number;
+  permissions: string[];
 }
 
 export interface DownloadItem {
@@ -92,14 +148,33 @@ export interface DownloadItem {
   progress: number;
   status: 'downloading' | 'done' | 'failed';
   timeLabel: string;
+  path?: string;
+}
+
+export interface SiteShieldOverride {
+  disabled: boolean;
+}
+
+export interface ExperimentalFlags {
+  smoothScrolling: boolean;
+  compactChrome: boolean;
+  showTabPreview: boolean;
+  agressiveSleep: boolean;
+  askSaveLocation: boolean;
 }
 
 export type SettingsSection =
   | 'appearance'
+  | 'home'
+  | 'search'
   | 'tabs'
   | 'privacy'
+  | 'downloads'
+  | 'languages'
+  | 'bookmarks'
   | 'extensions'
-  | 'sync'
+  | 'experimental'
+  | 'advanced'
   | 'about';
 
 export interface BuddyMeta {
@@ -138,11 +213,34 @@ export interface OrcaPersistedState {
   activeTabId: string;
   closedTabs: BrowserTab[];
   shortcuts: ShortcutItem[];
-  extensions: ExtensionItem[];
+  bookmarks: BookmarkItem[];
+  history: HistoryRecord[];
   autoSleepTabs: boolean;
   optInCrashReports: boolean;
   httpsOnly: boolean;
   blockThirdPartyCookies: boolean;
+  defaultZoom: number;
+  showBookmarksBar: boolean;
+  language: string;
+  homepage: string;
+  startupBehavior: 'newtab' | 'resume' | 'homepage';
+  permissions: Record<string, 'allow' | 'deny' | 'ask'>;
+  experimental: ExperimentalFlags;
+  gamesUnlocked: boolean;
   aspectUnlocked: boolean;
   echoHighScore: number;
+  gameHighScores: Record<string, number>;
+  fishCollected: number;
+}
+
+export interface ExtensionManifestInfo {
+  id: string;
+  name: string;
+  version: string;
+  description?: string;
+  author?: string;
+  manifestVersion?: number;
+  permissions: string[];
+  path: string;
+  enabled: boolean;
 }
