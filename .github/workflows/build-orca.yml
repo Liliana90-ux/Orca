@@ -105,10 +105,13 @@ jobs:
       - name: Build release APK
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon --stacktrace || echo "RELEASE_BUILD_FAILED"
-      - name: List APK outputs
-        run: find android/app/build/outputs -name '*.apk' -print || true
+      - name: Collect APK outputs
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/apk-out"
+          find android/app/build/outputs -name '*.apk' -exec cp -v {} "$GITHUB_WORKSPACE/apk-out/" \; || true
+          ls -la "$GITHUB_WORKSPACE/apk-out"
       - uses: actions/upload-artifact@v4
         with:
           name: orca-android
-          path: android/app/build/outputs/**/*.apk
+          path: apk-out/*.apk
           if-no-files-found: warn
