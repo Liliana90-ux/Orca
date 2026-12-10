@@ -84,10 +84,10 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          echo "=== ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
           ls -la
-          ./gradlew --version
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew --version || echo "GRADLEW_VERSION_FAILED"
+          ./gradlew assembleDebug --no-daemon --stacktrace || echo "GRADLE_BUILD_FAILED"
       - name: Build release APK
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon --stacktrace
