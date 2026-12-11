@@ -104,8 +104,8 @@ jobs:
           ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle-debug.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
-            echo "::error::assembleDebug failed (exit $status). Log tail:"
-            tail -n 40 /tmp/gradle-debug.log | sed 's/^/::error:: /'
+            echo "::error::assembleDebug failed (exit $status)"
+            grep -nE "What went wrong|^> |Caused by:|error:|Execution failed|Could not|FAILURE|Failed to" /tmp/gradle-debug.log | tail -n 30 | sed 's/^/::error::/'
             exit 1
           fi
 
@@ -115,8 +115,8 @@ jobs:
           ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee /tmp/gradle-release.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
-            echo "::error::assembleRelease failed (exit $status). Log tail:"
-            tail -n 40 /tmp/gradle-release.log | sed 's/^/::error:: /'
+            echo "::error::assembleRelease failed (exit $status)"
+            grep -nE "What went wrong|^> |Caused by:|error:|Execution failed|Could not|FAILURE|Failed to" /tmp/gradle-release.log | tail -n 30 | sed 's/^/::error::/'
             exit 1
           fi
 
