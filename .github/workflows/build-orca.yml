@@ -46,21 +46,9 @@ jobs:
       - run: npm ci --strict-ssl=false
       - run: npm run build
       - name: Package Windows installer
-        shell: bash
         run: |
-          echo "=== node/npm"
-          node -v; npm -v
-          echo "=== electron-builder version"
-          npx electron-builder --version || echo "VERSION_FAILED"
-          echo "=== dist"
-          ls -la dist || echo "NO_DIST"
-          echo "=== assets"
-          ls -la assets || echo "NO_ASSETS"
-          echo "=== packaging"
-          npx electron-builder --win nsis || echo "NSIS_FAILED"
-          npx electron-builder --win portable || echo "PORTABLE_FAILED"
-          echo "=== release dir"
-          ls -la release || echo "NO_RELEASE"
+          npx electron-builder --win nsis
+          npx electron-builder --win portable
       - uses: actions/upload-artifact@v4
         with:
           name: orca-windows
@@ -83,35 +71,73 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Accept Android SDK licenses
+
+      - name: Set up Android SDK
         run: |
           if [ -z "${ANDROID_HOME}" ] && [ -z "${ANDROID_SDK_ROOT}" ]; then
-            echo "ANDROID_HOME is not set; installing a minimal SDK."
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq android-sdk
-            echo "ANDROID_HOME=/usr/lib/android-sdk" >> "$GITHUB_ENV"
+            echo "::error::ANDROID_HOME is not set on this runner"
+            exit 1
           fi
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-35" "build-tools;34.0.0" >/dev/null 2>&1 || true
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER=""
+          if command -v sdkmanager >/dev/null 2>&1; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          elif [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          elif [ -x "$ANDROID_HOME/cmdline-tools/bin/sdkmanager" ]; then
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/bin/sdkmanager"
+          fi
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under $ANDROID_HOME"
+            exit 1
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;34.0.0"
+
       - run: npm ci --strict-ssl=false
       - run: npm run android:assets
+
       - name: Build debug APK
         working-directory: android
         run: |
-          echo "=== ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls -la
-          ./gradlew --version || echo "GRADLEW_VERSION_FAILED"
-          ./gradlew assembleDebug --no-daemon --stacktrace || echo "GRADLE_BUILD_FAILED"
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle-debug.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::error::assembleDebug failed (exit $status). Log tail:"
+            tail -n 40 /tmp/gradle-debug.log | sed 's/^/::error:: /'
+            exit 1
+          fi
+
       - name: Build release APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon --stacktrace || echo "RELEASE_BUILD_FAILED"
+        run: |
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee /tmp/gradle-release.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::error::assembleRelease failed (exit $status). Log tail:"
+            tail -n 40 /tmp/gradle-release.log | sed 's/^/::error:: /'
+            exit 1
+          fi
+
       - name: Collect APK outputs
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/apk-out"
-          find android/app/build/outputs -name '*.apk' -exec cp -v {} "$GITHUB_WORKSPACE/apk-out/" \; || true
-          ls -la "$GITHUB_WORKSPACE/apk-out"
+          echo "=== outputs tree"
+          find android/app/build/outputs -type f | sort
+          mkdir -p apk-out
+          found=0
+          while IFS= read -r apk; do
+            cp -v "$apk" apk-out/
+            found=1
+          done < <(find android/app/build/outputs -name '*.apk' | sort)
+          if [ "$found" -ne 1 ]; then
+            echo "::error::no APK files were produced under android/app/build/outputs"
+            exit 1
+          fi
+          ls -la apk-out
+
       - uses: actions/upload-artifact@v4
         with:
           name: orca-android
           path: apk-out/*.apk
-          if-no-files-found: warn
+          if-no-files-found: error
