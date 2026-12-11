@@ -59,7 +59,6 @@
         "nsis",
         "portable"
       ],
-      "artifactName": "OrcaBrowser-${version}-${arch}.${ext}",
       "icon": "assets/orca.ico"
     },
     "nsis": {
