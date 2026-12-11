@@ -9,6 +9,24 @@ Verification performed in this sandbox: `tsc --noEmit` (0 errors),
 `electron/main.cjs` and `electron/preload.cjs`. Device behaviour is **not**
 claimed — see `docs/DEVICE-QA.md`.
 
+### Continuous integration (`.github/workflows/build-orca.yml`)
+
+Green on the branch head. Three jobs:
+
+- **verify** — `npm ci`, `npm run typecheck`, `npm run test`, `npm run build`.
+- **windows** — `electron-builder --win nsis` and `--win portable`. The job
+  fails if fewer than two `.exe` outputs appear, and checks that
+  `release/win-unpacked/resources/app.asar` exists and is non-empty.
+  Produced: `Orca Browser Setup 0.3.0.exe` (NSIS installer) and
+  `Orca Browser 0.3.0.exe` (portable).
+- **android** — `gradlew assembleDebug` + `assembleRelease`. The job fails if
+  fewer than two APKs appear, and unpacks each APK to confirm
+  `assets/www/index.html` is present and contains the same marker string as
+  `dist/index.html` (i.e. the shipped binary carries the latest web bundle).
+  Produced: `orca-debug-0.3.0.apk`, `orca-release-0.3.0.apk`.
+
+Artifact names: `orca-web`, `orca-windows`, `orca-android`.
+
 ## Windows
 
 | Requirement | Status | Evidence |
