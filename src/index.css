@@ -1,0 +1,527 @@
+@import "tailwindcss";
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: #06101b;
+    color: #eaf2f8;
+  }
+}
+
+.font-display {
+  font-family: 'Fredoka', 'Manrope', system-ui, sans-serif;
+}
+
+.font-ui {
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* =========================================================
+   ORCA THEME SYSTEM (4 Buddy Palettes × Dark & Light Modes)
+   ========================================================= */
+
+/* 1. POD — Ocean Navy (Default) */
+.orca-root[data-palette="ocean"][data-mode="dark"] {
+  --stage-bg: radial-gradient(circle at 22% 14%, #0f2942 0%, #071422 52%, #050d17 100%);
+  --bg-chrome: #0b1e33;
+  --bg-surface: #12273f;
+  --bg-elevated: #17314f;
+  --bg-hover: rgba(234, 242, 248, 0.075);
+  --bg-active: rgba(40, 194, 184, 0.16);
+  --bg-page: #0d2238;
+  --bg-input: rgba(7, 20, 34, 0.62);
+  --bg-card: rgba(18, 39, 63, 0.86);
+  --border-subtle: rgba(234, 242, 248, 0.085);
+  --border-strong: rgba(234, 242, 248, 0.16);
+  --text-primary: #eaf2f8;
+  --text-secondary: #a5bfd4;
+  --text-muted: #7392ad;
+  --accent: #28c2b8;
+  --accent-hover: #38d2c8;
+  --accent-soft: rgba(40, 194, 184, 0.16);
+  --accent-ink: #062129;
+  --warm: #f2c57c;
+  --warm-soft: rgba(242, 197, 124, 0.16);
+  --danger: #ef7b88;
+  --shadow-window: 0 26px 70px rgba(2, 9, 18, 0.68), 0 0 0 1px rgba(234, 242, 248, 0.09);
+  --shadow-popover: 0 16px 42px rgba(2, 10, 20, 0.56), 0 0 0 1px rgba(234, 242, 248, 0.12);
+  --shadow-soft: 0 8px 24px rgba(3, 12, 24, 0.34);
+  --wp-ocean: radial-gradient(900px 440px at 18% 12%, rgba(40, 194, 184, 0.18), transparent 64%),
+              radial-gradient(700px 400px at 84% 18%, rgba(242, 197, 124, 0.08), transparent 62%),
+              radial-gradient(900px 560px at 50% 100%, rgba(16, 78, 112, 0.35), transparent 70%),
+              linear-gradient(175deg, #0e2640 0%, #0b1e33 52%, #071423 100%);
+  --wp-kelp: radial-gradient(820px 460px at 25% 18%, rgba(30, 168, 146, 0.22), transparent 64%),
+             radial-gradient(640px 420px at 80% 78%, rgba(20, 102, 104, 0.28), transparent 65%),
+             linear-gradient(180deg, #0b2434 0%, #091d2b 58%, #06131d 100%);
+  --wp-tide: radial-gradient(780px 420px at 78% 14%, rgba(242, 197, 124, 0.18), transparent 60%),
+             radial-gradient(700px 420px at 20% 72%, rgba(40, 194, 184, 0.14), transparent 64%),
+             linear-gradient(170deg, #162942 0%, #0f2238 55%, #091627 100%);
+}
+
+.orca-root[data-palette="ocean"][data-mode="light"] {
+  --stage-bg: radial-gradient(circle at 20% 10%, #d9e8f2 0%, #c4d8e6 60%, #b7cddf 100%);
+  --bg-chrome: #e4eef5;
+  --bg-surface: #f2f7fb;
+  --bg-elevated: #ffffff;
+  --bg-hover: rgba(11, 30, 51, 0.065);
+  --bg-active: rgba(20, 148, 140, 0.15);
+  --bg-page: #f4f9fc;
+  --bg-input: rgba(255, 255, 255, 0.92);
+  --bg-card: rgba(255, 255, 255, 0.9);
+  --border-subtle: rgba(11, 30, 51, 0.1);
+  --border-strong: rgba(11, 30, 51, 0.19);
+  --text-primary: #0d243b;
+  --text-secondary: #3f5d78;
+  --text-muted: #65819a;
+  --accent: #13968e;
+  --accent-hover: #0e7e77;
+  --accent-soft: rgba(19, 150, 142, 0.14);
+  --accent-ink: #ffffff;
+  --warm: #c9862e;
+  --warm-soft: rgba(201, 134, 46, 0.14);
+  --danger: #c94657;
+  --shadow-window: 0 24px 60px rgba(15, 42, 68, 0.18), 0 0 0 1px rgba(11, 30, 51, 0.1);
+  --shadow-popover: 0 14px 36px rgba(15, 42, 68, 0.16), 0 0 0 1px rgba(11, 30, 51, 0.1);
+  --shadow-soft: 0 6px 20px rgba(15, 42, 68, 0.08);
+  --wp-ocean: radial-gradient(840px 440px at 16% 12%, rgba(40, 194, 184, 0.2), transparent 62%),
+              radial-gradient(680px 380px at 85% 18%, rgba(242, 197, 124, 0.18), transparent 62%),
+              linear-gradient(175deg, #f7fbfe 0%, #eaf3f9 58%, #dcebf4 100%);
+  --wp-kelp: radial-gradient(760px 440px at 22% 18%, rgba(30, 168, 146, 0.18), transparent 64%),
+             linear-gradient(180deg, #f3faf9 0%, #e4f2f0 60%, #d4e8e5 100%);
+  --wp-tide: radial-gradient(760px 420px at 78% 12%, rgba(242, 197, 124, 0.26), transparent 60%),
+             linear-gradient(170deg, #fcfaf5 0%, #eef4f7 58%, #dfeaf2 100%);
+}
+
+/* 2. NIMBUS — Warm Grey */
+.orca-root[data-palette="warm-grey"][data-mode="dark"] {
+  --stage-bg: radial-gradient(circle at 22% 14%, #282522 0%, #161413 56%, #0f0e0d 100%);
+  --bg-chrome: #1c1a19;
+  --bg-surface: #272422;
+  --bg-elevated: #312d2a;
+  --bg-hover: rgba(242, 236, 229, 0.08);
+  --bg-active: rgba(217, 167, 115, 0.18);
+  --bg-page: #201e1c;
+  --bg-input: rgba(15, 14, 13, 0.56);
+  --bg-card: rgba(39, 36, 34, 0.88);
+  --border-subtle: rgba(242, 236, 229, 0.09);
+  --border-strong: rgba(242, 236, 229, 0.17);
+  --text-primary: #f2ece5;
+  --text-secondary: #c2b8ac;
+  --text-muted: #93887c;
+  --accent: #d9a773;
+  --accent-hover: #e4b685;
+  --accent-soft: rgba(217, 167, 115, 0.18);
+  --accent-ink: #22180e;
+  --warm: #ecc692;
+  --warm-soft: rgba(236, 198, 146, 0.17);
+  --danger: #e48484;
+  --shadow-window: 0 26px 70px rgba(6, 5, 4, 0.68), 0 0 0 1px rgba(242, 236, 229, 0.09);
+  --shadow-popover: 0 16px 42px rgba(6, 5, 4, 0.56), 0 0 0 1px rgba(242, 236, 229, 0.12);
+  --shadow-soft: 0 8px 24px rgba(8, 7, 6, 0.34);
+  --wp-ocean: radial-gradient(840px 440px at 20% 14%, rgba(217, 167, 115, 0.16), transparent 64%),
+              radial-gradient(720px 460px at 82% 82%, rgba(164, 152, 138, 0.14), transparent 65%),
+              linear-gradient(175deg, #252220 0%, #1d1b19 56%, #141211 100%);
+  --wp-kelp: radial-gradient(780px 420px at 24% 18%, rgba(168, 181, 159, 0.16), transparent 64%),
+             linear-gradient(180deg, #222320 0%, #1a1b19 60%, #121311 100%);
+  --wp-tide: radial-gradient(760px 420px at 78% 16%, rgba(232, 183, 134, 0.2), transparent 62%),
+             linear-gradient(170deg, #29231e 0%, #1f1b18 58%, #141110 100%);
+}
+
+.orca-root[data-palette="warm-grey"][data-mode="light"] {
+  --stage-bg: radial-gradient(circle at 20% 10%, #e5dfd7 0%, #d3cbc0 62%, #c5bcb0 100%);
+  --bg-chrome: #ebe6df;
+  --bg-surface: #f5f2ed;
+  --bg-elevated: #fcfaf7;
+  --bg-hover: rgba(42, 36, 30, 0.065);
+  --bg-active: rgba(168, 116, 65, 0.15);
+  --bg-page: #f7f4ef;
+  --bg-input: rgba(255, 253, 250, 0.94);
+  --bg-card: rgba(255, 253, 250, 0.9);
+  --border-subtle: rgba(42, 36, 30, 0.1);
+  --border-strong: rgba(42, 36, 30, 0.19);
+  --text-primary: #29241f;
+  --text-secondary: #5e554c;
+  --text-muted: #847a70;
+  --accent: #a6723e;
+  --accent-hover: #8d5e30;
+  --accent-soft: rgba(166, 114, 62, 0.14);
+  --accent-ink: #ffffff;
+  --warm: #b57b34;
+  --warm-soft: rgba(181, 123, 52, 0.15);
+  --danger: #bd4c52;
+  --shadow-window: 0 24px 60px rgba(42, 36, 30, 0.16), 0 0 0 1px rgba(42, 36, 30, 0.09);
+  --shadow-popover: 0 14px 36px rgba(42, 36, 30, 0.15), 0 0 0 1px rgba(42, 36, 30, 0.1);
+  --shadow-soft: 0 6px 20px rgba(42, 36, 30, 0.07);
+  --wp-ocean: radial-gradient(840px 440px at 20% 14%, rgba(217, 167, 115, 0.2), transparent 64%),
+              linear-gradient(175deg, #fbf9f5 0%, #f1ece5 58%, #e6dfd6 100%);
+  --wp-kelp: radial-gradient(760px 420px at 22% 18%, rgba(154, 173, 148, 0.2), transparent 64%),
+             linear-gradient(180deg, #f6f7f4 0%, #eaece6 60%, #dfe2da 100%);
+  --wp-tide: radial-gradient(760px 420px at 78% 12%, rgba(226, 179, 129, 0.26), transparent 62%),
+             linear-gradient(170deg, #fcf8f2 0%, #f2e8dc 58%, #e7d9c9 100%);
+}
+
+/* 3. BOLT — Steel Blue */
+.orca-root[data-palette="steel-blue"][data-mode="dark"] {
+  --stage-bg: radial-gradient(circle at 22% 14%, #1a293d 0%, #0d1624 55%, #070d16 100%);
+  --bg-chrome: #111d2d;
+  --bg-surface: #1a2a40;
+  --bg-elevated: #223550;
+  --bg-hover: rgba(235, 243, 252, 0.08);
+  --bg-active: rgba(103, 169, 255, 0.18);
+  --bg-page: #132133;
+  --bg-input: rgba(9, 16, 26, 0.6);
+  --bg-card: rgba(26, 42, 64, 0.86);
+  --border-subtle: rgba(235, 243, 252, 0.09);
+  --border-strong: rgba(235, 243, 252, 0.17);
+  --text-primary: #ebf3fc;
+  --text-secondary: #a8bdd8;
+  --text-muted: #7890af;
+  --accent: #67a9ff;
+  --accent-hover: #7eb8ff;
+  --accent-soft: rgba(103, 169, 255, 0.18);
+  --accent-ink: #08182e;
+  --warm: #f3ce85;
+  --warm-soft: rgba(243, 206, 133, 0.16);
+  --danger: #ef7d8a;
+  --shadow-window: 0 26px 70px rgba(3, 8, 16, 0.68), 0 0 0 1px rgba(235, 243, 252, 0.1);
+  --shadow-popover: 0 16px 42px rgba(3, 8, 16, 0.56), 0 0 0 1px rgba(235, 243, 252, 0.13);
+  --shadow-soft: 0 8px 24px rgba(4, 10, 20, 0.34);
+  --wp-ocean: radial-gradient(860px 440px at 18% 12%, rgba(103, 169, 255, 0.2), transparent 64%),
+              radial-gradient(680px 420px at 84% 80%, rgba(78, 114, 168, 0.22), transparent 66%),
+              linear-gradient(175deg, #16253a 0%, #111d2d 56%, #0b1421 100%);
+  --wp-kelp: radial-gradient(780px 420px at 22% 18%, rgba(92, 184, 214, 0.19), transparent 64%),
+             linear-gradient(180deg, #122334 0%, #0e1c2b 60%, #09131e 100%);
+  --wp-tide: radial-gradient(760px 420px at 78% 14%, rgba(243, 206, 133, 0.16), transparent 60%),
+             linear-gradient(170deg, #1b2840 0%, #131f33 58%, #0c1524 100%);
+}
+
+.orca-root[data-palette="steel-blue"][data-mode="light"] {
+  --stage-bg: radial-gradient(circle at 20% 10%, #dae4f2 0%, #c4d3e6 60%, #b4c6de 100%);
+  --bg-chrome: #e5ecf6;
+  --bg-surface: #f3f7fc;
+  --bg-elevated: #ffffff;
+  --bg-hover: rgba(18, 36, 61, 0.065);
+  --bg-active: rgba(45, 114, 212, 0.15);
+  --bg-page: #f5f9fe;
+  --bg-input: rgba(255, 255, 255, 0.94);
+  --bg-card: rgba(255, 255, 255, 0.9);
+  --border-subtle: rgba(18, 36, 61, 0.1);
+  --border-strong: rgba(18, 36, 61, 0.19);
+  --text-primary: #12243d;
+  --text-secondary: #465e7e;
+  --text-muted: #6c83a1;
+  --accent: #2d72d4;
+  --accent-hover: #215eb5;
+  --accent-soft: rgba(45, 114, 212, 0.14);
+  --accent-ink: #ffffff;
+  --warm: #c2832c;
+  --warm-soft: rgba(194, 131, 44, 0.14);
+  --danger: #c64758;
+  --shadow-window: 0 24px 60px rgba(18, 36, 61, 0.17), 0 0 0 1px rgba(18, 36, 61, 0.1);
+  --shadow-popover: 0 14px 36px rgba(18, 36, 61, 0.15), 0 0 0 1px rgba(18, 36, 61, 0.1);
+  --shadow-soft: 0 6px 20px rgba(18, 36, 61, 0.07);
+  --wp-ocean: radial-gradient(840px 440px at 18% 12%, rgba(103, 169, 255, 0.22), transparent 62%),
+              linear-gradient(175deg, #f8fbff 0%, #ebf2fb 58%, #dce7f6 100%);
+  --wp-kelp: radial-gradient(760px 420px at 22% 18%, rgba(92, 184, 214, 0.2), transparent 64%),
+             linear-gradient(180deg, #f4fafd 0%, #e5f1f7 60%, #d5e6f0 100%);
+  --wp-tide: radial-gradient(760px 420px at 78% 12%, rgba(243, 206, 133, 0.24), transparent 60%),
+             linear-gradient(170deg, #faf9fc 0%, #edf1f9 58%, #dfe7f4 100%);
+}
+
+/* 4. MIKA — Pastel Pink */
+.orca-root[data-palette="pastel-pink"][data-mode="dark"] {
+  --stage-bg: radial-gradient(circle at 22% 14%, #35212f 0%, #1d121a 56%, #130b11 100%);
+  --bg-chrome: #251822;
+  --bg-surface: #33212e;
+  --bg-elevated: #402a3a;
+  --bg-hover: rgba(252, 240, 245, 0.085);
+  --bg-active: rgba(243, 162, 190, 0.2);
+  --bg-page: #2a1b26;
+  --bg-input: rgba(20, 11, 18, 0.56);
+  --bg-card: rgba(51, 33, 46, 0.86);
+  --border-subtle: rgba(252, 240, 245, 0.095);
+  --border-strong: rgba(252, 240, 245, 0.18);
+  --text-primary: #fcf0f5;
+  --text-secondary: #d8b7c6;
+  --text-muted: #a68293;
+  --accent: #f3a2be;
+  --accent-hover: #f7b5cc;
+  --accent-soft: rgba(243, 162, 190, 0.18);
+  --accent-ink: #2c101b;
+  --warm: #f8d29c;
+  --warm-soft: rgba(248, 210, 156, 0.17);
+  --danger: #f57e92;
+  --shadow-window: 0 26px 70px rgba(10, 4, 9, 0.66), 0 0 0 1px rgba(252, 240, 245, 0.1);
+  --shadow-popover: 0 16px 42px rgba(10, 4, 9, 0.54), 0 0 0 1px rgba(252, 240, 245, 0.13);
+  --shadow-soft: 0 8px 24px rgba(12, 5, 11, 0.34);
+  --wp-ocean: radial-gradient(840px 440px at 18% 12%, rgba(243, 162, 190, 0.22), transparent 64%),
+              radial-gradient(680px 400px at 84% 22%, rgba(248, 210, 156, 0.12), transparent 62%),
+              linear-gradient(175deg, #2f1f2b 0%, #251822 56%, #191017 100%);
+  --wp-kelp: radial-gradient(760px 420px at 22% 18%, rgba(192, 159, 224, 0.19), transparent 64%),
+             linear-gradient(180deg, #2b1f2e 0%, #211824 60%, #171019 100%);
+  --wp-tide: radial-gradient(760px 420px at 78% 14%, rgba(248, 198, 158, 0.22), transparent 60%),
+             linear-gradient(170deg, #33212a 0%, #271921 58%, #1a1016 100%);
+}
+
+.orca-root[data-palette="pastel-pink"][data-mode="light"] {
+  --stage-bg: radial-gradient(circle at 20% 10%, #f5e2ea 0%, #e7ced9 60%, #dcbec9 100%);
+  --bg-chrome: #f6e7ee;
+  --bg-surface: #fcf4f7;
+  --bg-elevated: #fffbfd;
+  --bg-hover: rgba(66, 30, 48, 0.065);
+  --bg-active: rgba(206, 89, 132, 0.15);
+  --bg-page: #fdf6f9;
+  --bg-input: rgba(255, 253, 254, 0.94);
+  --bg-card: rgba(255, 252, 254, 0.9);
+  --border-subtle: rgba(66, 30, 48, 0.1);
+  --border-strong: rgba(66, 30, 48, 0.19);
+  --text-primary: #3a1c2b;
+  --text-secondary: #754b60;
+  --text-muted: #9c7287;
+  --accent: #ce5984;
+  --accent-hover: #b5456f;
+  --accent-soft: rgba(206, 89, 132, 0.14);
+  --accent-ink: #ffffff;
+  --warm: #c98134;
+  --warm-soft: rgba(201, 129, 52, 0.15);
+  --danger: #c64059;
+  --shadow-window: 0 24px 60px rgba(66, 30, 48, 0.15), 0 0 0 1px rgba(66, 30, 48, 0.09);
+  --shadow-popover: 0 14px 36px rgba(66, 30, 48, 0.14), 0 0 0 1px rgba(66, 30, 48, 0.1);
+  --shadow-soft: 0 6px 20px rgba(66, 30, 48, 0.07);
+  --wp-ocean: radial-gradient(840px 440px at 18% 12%, rgba(243, 162, 190, 0.3), transparent 62%),
+              radial-gradient(680px 380px at 84% 18%, rgba(248, 210, 156, 0.24), transparent 62%),
+              linear-gradient(175deg, #fff9fc 0%, #faeef3 58%, #f3e0e9 100%);
+  --wp-kelp: radial-gradient(760px 420px at 22% 18%, rgba(206, 179, 236, 0.26), transparent 64%),
+             linear-gradient(180deg, #fcf9ff 0%, #f4ecf9 60%, #eadcf2 100%);
+  --wp-tide: radial-gradient(760px 420px at 78% 12%, rgba(248, 200, 162, 0.3), transparent 62%),
+             linear-gradient(170deg, #fffaf6 0%, #faedea 58%, #f2dde0 100%);
+}
+
+.orca-root {
+  background: var(--stage-bg);
+  color: var(--text-primary);
+  transition: background 260ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease;
+}
+
+.orca-surface-transition {
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms ease,
+    box-shadow 220ms ease,
+    width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle custom scrollbars */
+.orca-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.orca-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 5px;
+}
+.orca-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.orca-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+.orca-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+.orca-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.orca-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Smooth horizontal tab fade */
+.tab-strip-mask {
+  mask-image: linear-gradient(90deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%);
+}
+
+/* =========================================================
+   BUDDY & EASTER EGG ANIMATIONS
+   ========================================================= */
+
+@keyframes orcaFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-4.5px) rotate(0.9deg); }
+}
+
+@keyframes orcaSleepBreathe {
+  0%, 100% { transform: translateY(0px) scale(1, 1); }
+  50% { transform: translateY(1px) scale(1.025, 0.975); }
+}
+
+@keyframes orcaBlink {
+  0%, 44%, 48%, 94%, 98%, 100% { transform: scaleY(1); }
+  46%, 96% { transform: scaleY(0.1); }
+}
+
+@keyframes orcaTailWag {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(9deg); }
+}
+
+@keyframes orcaHappyHop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  22% { transform: translateY(2px) scale(1.08, 0.92); }
+  50% { transform: translateY(-11px) scale(0.95, 1.07); }
+  78% { transform: translateY(-2px) scale(1.03, 0.97); }
+}
+
+@keyframes orcaCelebrate {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  20% { transform: translateY(-13px) rotate(-7deg) scale(1.08); }
+  45% { transform: translateY(-2px) rotate(6deg) scale(1.04); }
+  70% { transform: translateY(-11px) rotate(-5deg) scale(1.07); }
+}
+
+@keyframes orcaDownloadNod {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(4px) rotate(5deg); }
+  68% { transform: translateY(-4px) rotate(-3deg); }
+}
+
+@keyframes orcaFlop {
+  0% { transform: rotate(0deg) translateY(0); }
+  35% { transform: rotate(-78deg) translateY(5px) scale(1.06, 0.92); }
+  65% { transform: rotate(-64deg) translateY(4px) scale(0.99, 1.01); }
+  100% { transform: rotate(-72deg) translateY(5px) scale(1.03, 0.95); }
+}
+
+@keyframes orcaFlopWiggle {
+  0%, 100% { transform: rotate(-72deg) translateY(4px); }
+  50% { transform: rotate(-66deg) translateY(2px); }
+}
+
+@keyframes orcaDiveArc {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+  26% { transform: translate(12px, -34px) rotate(22deg) scale(1.05); opacity: 1; }
+  62% { transform: translate(28px, 68px) rotate(98deg) scale(0.92); opacity: 1; }
+  88% { transform: translate(34px, 148px) rotate(132deg) scale(0.76); opacity: 0; }
+  100% { transform: translate(34px, 160px) rotate(138deg) scale(0.7); opacity: 0; }
+}
+
+@keyframes splashRing {
+  0% { transform: scale(0.25, 0.25); opacity: 0.95; }
+  100% { transform: scale(2.4, 1.05); opacity: 0; }
+}
+
+@keyframes splashDropLeft {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(-48px, -44px) scale(1.1); opacity: 0; }
+}
+
+@keyframes splashDropCenter {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(0px, -62px) scale(1.2); opacity: 0; }
+}
+
+@keyframes splashDropRight {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(48px, -42px) scale(1.1); opacity: 0; }
+}
+
+@keyframes zzzDrift {
+  0% { transform: translate(0, 0) scale(0.8); opacity: 0; }
+  30% { opacity: 0.9; }
+  100% { transform: translate(7px, -11px) scale(1.12); opacity: 0; }
+}
+
+@keyframes buddyParadeMarch {
+  0% { left: 0%; transform: translateX(-100%); }
+  100% { left: 100%; transform: translateX(12px); }
+}
+
+@keyframes buddyParadeStep {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-6px) rotate(4deg); }
+}
+
+@keyframes confettiBurst {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.6);
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx, 0px), var(--dy, 120px)) rotate(var(--rot, 360deg)) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: translateY(5px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes slideInRight {
+  0% { opacity: 0; transform: translateX(28px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes ambientWave {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-28px); }
+}
+
+@keyframes badgePulse {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.2); }
+}
+
+.anim-float { animation: orcaFloat 3.6s ease-in-out infinite; }
+.anim-sleep { animation: orcaSleepBreathe 4.2s ease-in-out infinite; }
+.anim-blink { transform-box: fill-box; transform-origin: center; animation: orcaBlink 4.8s ease-in-out infinite; }
+.anim-tail { transform-box: fill-box; transform-origin: right center; animation: orcaTailWag 2.8s ease-in-out infinite; }
+.anim-happy { animation: orcaHappyHop 0.7s cubic-bezier(0.22, 1, 0.36, 1) 2; }
+.anim-celebrate { animation: orcaCelebrate 0.95s cubic-bezier(0.22, 1, 0.36, 1) 3; }
+.anim-download { animation: orcaDownloadNod 0.75s ease-in-out 2; }
+.anim-flop { animation: orcaFlop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards, orcaFlopWiggle 2.2s ease-in-out 0.45s infinite; }
+.anim-dive { animation: orcaDiveArc 1.35s cubic-bezier(0.32, 0.04, 0.68, 0.96) forwards; }
+.anim-zzz { animation: zzzDrift 2.6s ease-in-out infinite; }
+.anim-pop { animation: popIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-drawer { animation: slideInRight 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-parade-track { animation: buddyParadeMarch 5.2s linear forwards; }
+.anim-parade-step { animation: buddyParadeStep 0.46s ease-in-out infinite; }
+.anim-badge-pulse { animation: badgePulse 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-wave { animation: ambientWave 11s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-float,
+  .anim-sleep,
+  .anim-blink,
+  .anim-tail,
+  .anim-wave {
+    animation: none !important;
+  }
+}

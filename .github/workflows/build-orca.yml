@@ -1,0 +1,174 @@
+name: Build Orca Browser
+
+on:
+  push:
+    branches:
+      - arena/ddf91e59-orca
+      - main
+    paths:
+      - 'src/**'
+      - 'electron/**'
+      - 'android/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.github/workflows/build-orca.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci --strict-ssl=false
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orca-web
+          path: dist/
+          if-no-files-found: error
+
+  windows:
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci --strict-ssl=false
+      - run: npm run build
+      - name: Package Windows installer
+        run: |
+          npx electron-builder --win nsis
+          npx electron-builder --win portable
+      - name: Verify Windows artifacts
+        shell: bash
+        run: |
+          mapfile -t installers < <(ls release/*.exe 2>/dev/null)
+          echo "::warning::Windows artifacts found: ${#installers[@]}"
+          ls -la release | sed 's/^/::warning::/'
+          if [ "${#installers[@]}" -lt 2 ]; then
+            echo "::error::expected the NSIS installer and the portable exe, found ${#installers[@]}"
+            exit 1
+          fi
+      - name: Verify packaged application
+        shell: bash
+        run: |
+          ls -la release/win-unpacked/resources | sed 's/^/::warning::/'
+          asar="release/win-unpacked/resources/app.asar"
+          if [ ! -s "$asar" ]; then
+            echo "::error::app.asar is missing from the packaged app"
+            exit 1
+          fi
+          echo "::warning::app.asar bytes: $(stat -c%s "$asar")"
+          echo "::warning::dist/index.html bytes: $(stat -c%s dist/index.html)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orca-windows
+          path: |
+            release/*.exe
+            release/*.yml
+            release/*.blockmap
+          if-no-files-found: error
+
+  android:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        run: |
+          if [ -z "${ANDROID_HOME}" ] && [ -z "${ANDROID_SDK_ROOT}" ]; then
+            echo "::error::ANDROID_HOME is not set on this runner"
+            exit 1
+          fi
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER=""
+          if command -v sdkmanager >/dev/null 2>&1; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          elif [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          elif [ -x "$ANDROID_HOME/cmdline-tools/bin/sdkmanager" ]; then
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/bin/sdkmanager"
+          fi
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under $ANDROID_HOME"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;34.0.0"
+
+      - run: npm ci --strict-ssl=false
+      - run: npm run android:assets
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee /tmp/gradle-debug.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::error::assembleDebug failed (exit $status)"
+            grep -inE "error|cannot find|does not exist|incompatible|fail" /tmp/gradle-debug.log | head -n 30 | sed 's/^/::error::/'
+            exit 1
+          fi
+
+      - name: Build release APK
+        working-directory: android
+        run: |
+          ./gradlew assembleRelease --no-daemon 2>&1 | tee /tmp/gradle-release.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::error::assembleRelease failed (exit $status)"
+            grep -inE "error|cannot find|does not exist|incompatible|fail" /tmp/gradle-release.log | head -n 30 | sed 's/^/::error::/'
+            exit 1
+          fi
+
+      - name: Verify and collect APK outputs
+        run: |
+          echo "::warning::APK files produced:"
+          find android/app/build/outputs -name '*.apk' | sort | sed 's/^/::warning::/'
+          mapfile -t apks < <(find android/app/build/outputs -name '*.apk' | sort)
+          if [ "${#apks[@]}" -lt 2 ]; then
+            echo "::error::expected a debug and a release APK, found ${#apks[@]}"
+            exit 1
+          fi
+          mkdir -p apk-out
+          for apk in "${apks[@]}"; do cp -v "$apk" apk-out/; done
+          ls -la apk-out | sed 's/^/::warning::/'
+
+      - name: Verify APKs contain the latest web bundle
+        run: |
+          marker="orca://newtab"
+          echo "::warning::marker '$marker' occurrences in dist/index.html: $(grep -c "$marker" dist/index.html)"
+          for apk in apk-out/*.apk; do
+            echo "::warning::$apk contents:"
+            unzip -l "$apk" | grep -E "assets/www/index.html|classes.dex|AndroidManifest.xml" | sed 's/^/::warning:: /'
+            count=$(unzip -p "$apk" assets/www/index.html | grep -c "$marker" || true)
+            echo "::warning::marker occurrences inside the APK web bundle: $count"
+            if [ "${count:-0}" -lt 1 ]; then
+              echo "::error::$apk does not contain the latest web bundle"
+              exit 1
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orca-android
+          path: apk-out/*.apk
+          if-no-files-found: error

@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.orca.browser'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.orca.browser'
+        minSdk 24
+        targetSdk 35
+        versionCode 3
+        versionName '0.3.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // CI builds the release APK with the debug key so an installable
+            // artifact is produced; a store upload needs a real release key.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    // Keep the debug key out of the APK name and make the two builds distinct.
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = "orca-${variant.name}-${variant.versionName}.apk"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
