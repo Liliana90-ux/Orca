@@ -105,7 +105,7 @@ jobs:
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             echo "::error::assembleDebug failed (exit $status)"
-            grep -nE "What went wrong|^> |Caused by:|error:|Execution failed|Could not|FAILURE|Failed to" /tmp/gradle-debug.log | tail -n 30 | sed 's/^/::error::/'
+            grep -v $'^\tat ' /tmp/gradle-debug.log | tail -n 60 | sed 's/^/::error::/'
             exit 1
           fi
 
@@ -116,7 +116,7 @@ jobs:
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             echo "::error::assembleRelease failed (exit $status)"
-            grep -nE "What went wrong|^> |Caused by:|error:|Execution failed|Could not|FAILURE|Failed to" /tmp/gradle-release.log | tail -n 30 | sed 's/^/::error::/'
+            grep -v $'^\tat ' /tmp/gradle-release.log | tail -n 60 | sed 's/^/::error::/'
             exit 1
           fi
 
