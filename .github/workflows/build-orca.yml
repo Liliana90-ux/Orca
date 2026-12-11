@@ -59,6 +59,17 @@ jobs:
             echo "::error::expected the NSIS installer and the portable exe, found ${#installers[@]}"
             exit 1
           fi
+      - name: Verify packaged application
+        shell: bash
+        run: |
+          ls -la release/win-unpacked/resources | sed 's/^/::warning::/'
+          asar="release/win-unpacked/resources/app.asar"
+          if [ ! -s "$asar" ]; then
+            echo "::error::app.asar is missing from the packaged app"
+            exit 1
+          fi
+          echo "::warning::app.asar bytes: $(stat -c%s "$asar")"
+          echo "::warning::dist/index.html bytes: $(stat -c%s dist/index.html)"
       - uses: actions/upload-artifact@v4
         with:
           name: orca-windows
@@ -142,6 +153,20 @@ jobs:
           for apk in "${apks[@]}"; do cp -v "$apk" apk-out/; done
           ls -la apk-out | sed 's/^/::warning::/'
 
+      - name: Verify APKs contain the latest web bundle
+        run: |
+          marker="DONATION_REQUIRED_INFO"
+          echo "::warning::marker '$marker' occurrences in dist/index.html: $(grep -c "$marker" dist/index.html)"
+          for apk in apk-out/*.apk; do
+            echo "::warning::$apk contents:"
+            unzip -l "$apk" | grep -E "assets/www/index.html|classes.dex|AndroidManifest.xml" | sed 's/^/::warning:: /'
+            count=$(unzip -p "$apk" assets/www/index.html | grep -c "$marker" || true)
+            echo "::warning::marker occurrences inside the APK web bundle: $count"
+            if [ "${count:-0}" -lt 1 ]; then
+              echo "::error::$apk does not contain the latest web bundle"
+              exit 1
+            fi
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: orca-android
