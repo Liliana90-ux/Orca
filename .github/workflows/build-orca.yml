@@ -50,10 +50,11 @@ jobs:
           npx electron-builder --win nsis
           npx electron-builder --win portable
       - name: Verify Windows artifacts
+        shell: bash
         run: |
           mapfile -t installers < <(ls release/*.exe 2>/dev/null)
-          echo "::notice::Windows artifacts found: ${#installers[@]}"
-          ls -la release | sed 's/^/::notice::/'
+          echo "::warning::Windows artifacts found: ${#installers[@]}"
+          ls -la release | sed 's/^/::warning::/'
           if [ "${#installers[@]}" -lt 2 ]; then
             echo "::error::expected the NSIS installer and the portable exe, found ${#installers[@]}"
             exit 1
@@ -130,8 +131,8 @@ jobs:
 
       - name: Verify and collect APK outputs
         run: |
-          echo "::notice::APK files produced:"
-          find android/app/build/outputs -name '*.apk' | sort | sed 's/^/::notice::/'
+          echo "::warning::APK files produced:"
+          find android/app/build/outputs -name '*.apk' | sort | sed 's/^/::warning::/'
           mapfile -t apks < <(find android/app/build/outputs -name '*.apk' | sort)
           if [ "${#apks[@]}" -lt 2 ]; then
             echo "::error::expected a debug and a release APK, found ${#apks[@]}"
@@ -139,7 +140,7 @@ jobs:
           fi
           mkdir -p apk-out
           for apk in "${apks[@]}"; do cp -v "$apk" apk-out/; done
-          ls -la apk-out | sed 's/^/::notice::/'
+          ls -la apk-out | sed 's/^/::warning::/'
 
       - uses: actions/upload-artifact@v4
         with:
