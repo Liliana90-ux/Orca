@@ -155,7 +155,7 @@ jobs:
 
       - name: Verify APKs contain the latest web bundle
         run: |
-          marker="DONATION_REQUIRED_INFO"
+          marker="orca://newtab"
           echo "::warning::marker '$marker' occurrences in dist/index.html: $(grep -c "$marker" dist/index.html)"
           for apk in apk-out/*.apk; do
             echo "::warning::$apk contents:"
