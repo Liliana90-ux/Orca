@@ -457,7 +457,7 @@ public class MainActivity extends Activity {
         public void stopFindInPage(String tabId, boolean clearSelection) {
             runOnUiThread(() -> {
                 WebView view = browserViews.get(tabId);
-                if (view != null) view.clearTextMatch();
+                if (view != null) view.clearMatches();
             });
         }
 
